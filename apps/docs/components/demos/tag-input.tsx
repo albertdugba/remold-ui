@@ -32,14 +32,14 @@ type Hue = keyof typeof HUE_COLOR;
 const HUES = Object.keys(HUE_COLOR) as Hue[];
 
 const SUGGESTIONS: { tag: string; hue: Hue }[] = [
-  { tag: "dinner", hue: "amber" },
-  { tag: "vegetarian", hue: "lime" },
-  { tag: "quick", hue: "sky" },
-  { tag: "spicy", hue: "rose" },
-  { tag: "baking", hue: "violet" },
-  { tag: "family", hue: "teal" },
-  { tag: "weekend", hue: "amber" },
-  { tag: "budget", hue: "teal" },
+  { tag: "linen", hue: "amber" },
+  { tag: "summer", hue: "sky" },
+  { tag: "oversized", hue: "violet" },
+  { tag: "new-arrival", hue: "rose" },
+  { tag: "cotton", hue: "lime" },
+  { tag: "bestseller", hue: "teal" },
+  { tag: "relaxed", hue: "violet" },
+  { tag: "sale", hue: "rose" },
 ];
 const KNOWN = new Map(SUGGESTIONS.map((suggestion) => [suggestion.tag, suggestion]));
 
@@ -73,10 +73,10 @@ const POPUP = [
   "dark:[--fk-surface:#1c1c1f] dark:[--fk-well:#2a2a2f] dark:[--fk-ink:#fafafa] dark:[--fk-muted:#a1a1aa]",
   "flex max-h-[min(296px,var(--available-height,70dvh))] w-(--anchor-width) flex-col overflow-hidden rounded-[18px] border border-solid border-black/6 bg-(--fk-surface) font-sans text-[14px] text-(--fk-ink) antialiased outline-none",
   "shadow-[0_1px_2px_rgb(0_0_0/0.05),0_12px_28px_-20px_rgb(0_0_0/0.16)] dark:border-white/7 dark:shadow-[0_1px_2px_rgb(0_0_0/0.28),0_12px_28px_-20px_rgb(0_0_0/0.48)]",
-  "[clip-path:inset(-60px_-60px_-60px_-60px_round_18px)] [transition:clip-path_0.42s_cubic-bezier(0.32,0.72,0,1),transform_0.42s_cubic-bezier(0.32,0.72,0,1),opacity_0.2s_ease-out]",
-  "data-starting-style:[clip-path:inset(-60px_-60px_100%_-60px_round_18px)] data-starting-style:[transform:translateY(-6px)] data-starting-style:opacity-40",
-  "data-ending-style:[clip-path:inset(-60px_-60px_100%_-60px_round_18px)] data-ending-style:[transform:translateY(-6px)] data-ending-style:opacity-0",
-  "data-ending-style:[transition:clip-path_0.2s_cubic-bezier(0.4,0,1,1),transform_0.2s_cubic-bezier(0.4,0,1,1),opacity_0.2s_ease-in]",
+  "group/popup [clip-path:inset(-60px_-60px_-60px_-60px_round_18px)] [transition:clip-path_0.32s_cubic-bezier(0.32,0.72,0,1),transform_0.32s_cubic-bezier(0.32,0.72,0,1),opacity_0.16s_ease-out]",
+  "data-starting-style:[clip-path:inset(-60px_-60px_100%_-60px_round_18px)] data-starting-style:[transform:translateY(-4px)] data-starting-style:opacity-60",
+  "data-ending-style:[clip-path:inset(-60px_-60px_100%_-60px_round_18px)] data-ending-style:[transform:translateY(-4px)] data-ending-style:opacity-0",
+  "data-ending-style:[transition:clip-path_0.18s_cubic-bezier(0.4,0,1,1),transform_0.18s_cubic-bezier(0.4,0,1,1),opacity_0.18s_ease-in]",
   "motion-reduce:transition-none",
 ].join(" ");
 
@@ -223,7 +223,7 @@ export function TagInput({
             >
               <Combobox.Popup className={POPUP}>
                 <Combobox.Empty className="text-[14px] text-(--fk-muted) not-empty:px-4 not-empty:py-3.5">No tags match</Combobox.Empty>
-                <Combobox.List className="min-h-0 overflow-y-auto overscroll-contain p-[5px] [mask-image:linear-gradient(to_bottom,transparent,#000_6px,#000_calc(100%-10px),transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <Combobox.List className="min-h-0 [transition:translate_0.32s_cubic-bezier(0.32,0.72,0,1)] group-data-starting-style/popup:-translate-y-3 motion-reduce:transition-none overflow-y-auto overscroll-contain p-[5px] [mask-image:linear-gradient(to_bottom,transparent,#000_6px,#000_calc(100%-10px),transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                   {(item: string) => {
                     const known = KNOWN.has(item);
                     return (
@@ -289,16 +289,16 @@ interface State {
   open: boolean;
 }
 
-const FULL = ["dinner", "vegetarian", "spicy", "family"];
+const FULL = ["linen", "summer", "oversized", "new-arrival"];
 
 const BEATS: readonly (State & { ms: number })[] = [
   { tags: FULL, draft: "", open: true, ms: 2400 },
   { tags: FULL, draft: "", open: false, ms: 800 },
-  { tags: ["dinner"], draft: "", open: false, ms: 900 },
-  ...typing("vegetarian", (draft) => ({ tags: ["dinner"], draft, open: false }), { every: 75 }),
-  { tags: ["dinner", "vegetarian"], draft: "", open: false, ms: 700 },
-  { tags: ["dinner", "vegetarian"], draft: "", open: true, ms: 1000 },
-  { tags: ["dinner", "vegetarian", "spicy"], draft: "", open: true, ms: 900 },
+  { tags: ["linen"], draft: "", open: false, ms: 900 },
+  ...typing("summer", (draft) => ({ tags: ["linen"], draft, open: false }), { every: 75 }),
+  { tags: ["linen", "summer"], draft: "", open: false, ms: 700 },
+  { tags: ["linen", "summer"], draft: "", open: true, ms: 1000 },
+  { tags: ["linen", "summer", "oversized"], draft: "", open: true, ms: 900 },
   { tags: FULL, draft: "", open: true, ms: 300 },
 ];
 
@@ -312,7 +312,7 @@ export function TagInputDemo({ playing, preview = false }: { playing?: boolean; 
   return (
     <div ref={ref} className={`${FK_STAGE} pb-[250px]`}>
       <TagInput
-        label="Recipe tags"
+        label="Product tags"
         value={state.tags}
         onValueChange={(tags) => takeOver((current) => ({ ...current, tags }))}
         inputValue={state.draft}

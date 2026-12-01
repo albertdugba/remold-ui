@@ -1,0 +1,37 @@
+---
+title: "Funds request"
+description: "A team asks for company funds and the request travels a route of approvers. Approve with a note and it moves on to Finance; send it back and it returns to the team."
+status: "new"
+tags: ["Motion", "Remold"]
+---
+
+<Stage name="approval-chain" code={<Source demo="approval-chain" />} minHeight={780}>
+  <ApprovalChainDemo />
+</Stage>
+
+## Things to try
+
+- **Approve.** The buttons stay where they are: Approve widens into the confirm button, Request changes becomes Cancel, and a note field opens below them. Confirm, and the £4,850 token slides along the route from you to Priya in Finance while the dotted leg behind it turns solid. Your avatar gets a check, and the button settles into a bar that says where the request went.
+- **Request changes.** This one needs a note. Send it back and the token slides back to Kofi, the leg to you turns green, and his step says Editing.
+- **Undo.** Either decision can be taken back, and everything returns to where it was.
+
+## Install
+
+<AddCommand name="approval-chain" />
+
+## Dependencies
+
+The install command adds these for you. If you copy the code by hand, install them yourself.
+
+<Dependencies demo="approval-chain" />
+
+## How it works
+
+- **The request travels.** A small token with the amount sits on whoever has the request (`layoutId`), so its position *is* the status: with you, with Finance, or back with Kofi.
+- **A route of real lines.** `Remold.Connectors` joins each approver to the next. Every leg has a dotted line that's always there, and a solid one that only exists once the request has travelled it, so approving draws the next leg in behind the token. Connectors give each line `pathLength="1"`, so the dots are set as fractions of a leg.
+- **The button you press carries on.** Each control's background has a `layoutId`. Approve grows into the confirm button and then into the summary bar, Request changes becomes Cancel, and the note field becomes the note. Labels are separate parts that fade in a beat later, so text never stretches.
+- **Nothing doubles up.** A background with a place in the next face hands over at once. One with nowhere to go shrinks away quickly, and a new one waits a moment for the others to move out of its path.
+- **Statuses morph.** The pill and each approver's status change letter by letter with `Remold.Text`.
+- **Controlled.** Pass `decision`, `note`, `onDecide` and `onUndo`, and your own `request` with its requester, approver and next approver.
+
+<Callout>The people, amount and quote are examples. Send the decision to your backend from `onDecide`.</Callout>

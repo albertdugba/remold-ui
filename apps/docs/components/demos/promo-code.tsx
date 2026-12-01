@@ -132,7 +132,8 @@ function TicketLines({ discount }: { discount: number }) {
       <header className={`relative -mx-3.5 -mt-3.5 mb-0.5 grid h-[172px] content-end overflow-clip rounded-[18px] px-4 py-3.5 text-[#2a1a12] ${POSTER}`}>
         <Instruments />
 
-        <span className="relative grid gap-1">
+        {/* Keep the text clear of the saxophone on narrow phones. */}
+        <span className="relative grid max-w-[68%] gap-1">
           <span className="text-[11px] font-bold tracking-[0.1em] text-[#b0481c] uppercase">
             {EVENT.kind} · {EVENT.where}
           </span>

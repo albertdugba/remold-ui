@@ -36,8 +36,8 @@ export function pageItems(page: number, total: number, siblings = 1): Item[] {
 const keyOf = (item: Item) => (item.kind === "page" ? `page-${item.page}` : `gap-${item.side}`);
 
 const THEME =
-  "[--pg-surface:#ffffff] [--pg-edge:rgb(0_0_0/0.06)] [--pg-ink:#141414] [--pg-text:#52525b] [--pg-muted:#8a8a93] [--pg-well:#f4f4f5] [--pg-hover:rgb(0_0_0/0.045)] [--pg-chip:#ffffff] [--pg-chip-shadow:0_0_0_0.5px_rgb(0_0_0/0.08),0_1px_2px_rgb(0_0_0/0.08),0_2px_6px_-2px_rgb(0_0_0/0.08)] " +
-  "dark:[--pg-surface:#18181b] dark:[--pg-edge:rgb(255_255_255/0.07)] dark:[--pg-ink:#fafafa] dark:[--pg-text:#c4c4cc] dark:[--pg-muted:#8a8a93] dark:[--pg-well:#232327] dark:[--pg-hover:rgb(255_255_255/0.05)] dark:[--pg-chip:#3a3a40] dark:[--pg-chip-shadow:0_0_0_0.5px_rgb(255_255_255/0.08),0_1px_2px_rgb(0_0_0/0.4)]";
+  "[--pg-surface:#ffffff] [--pg-edge:rgb(0_0_0/0.06)] [--pg-ink:#141414] [--pg-text:#52525b] [--pg-muted:#8a8a93] [--pg-well:#ffffff] [--pg-hover:rgb(0_0_0/0.045)] [--pg-chip:#141414] [--pg-on-chip:#ffffff] [--pg-chip-shadow:0_1px_2px_rgb(0_0_0/0.18)] " +
+  "dark:[--pg-surface:#18181b] dark:[--pg-edge:rgb(255_255_255/0.07)] dark:[--pg-ink:#fafafa] dark:[--pg-text:#c4c4cc] dark:[--pg-muted:#8a8a93] dark:[--pg-well:#232327] dark:[--pg-hover:rgb(255_255_255/0.05)] dark:[--pg-chip:#fafafa] dark:[--pg-on-chip:#141414] dark:[--pg-chip-shadow:0_0_0_0.5px_rgb(255_255_255/0.08),0_1px_2px_rgb(0_0_0/0.4)]";
 
 const FOCUS = "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--pg-ink)";
 const CELL = `relative grid h-8 min-w-8 cursor-pointer place-items-center rounded-[9px] border-0 bg-transparent px-1.5 font-sans text-[13.5px] font-medium tabular-nums text-(--pg-text) transition-[background-color,color] duration-150 ease-out hover:bg-(--pg-hover) hover:text-(--pg-ink) ${FOCUS}`;
@@ -70,7 +70,7 @@ function PageButton({ page, current, onClick }: { page: number; current: boolean
   return (
     <motion.button
       type="button"
-      className={`${CELL} ${current ? "text-(--pg-ink) hover:bg-transparent" : ""}`}
+      className={`${CELL} ${current ? "text-(--pg-on-chip)! hover:bg-transparent hover:text-(--pg-on-chip)!" : ""}`}
       aria-label={`Page ${page}`}
       aria-current={current ? "page" : undefined}
       whileTap={{ scale: 0.97 }}
@@ -104,7 +104,7 @@ export function Pagination({ total, page: controlled, defaultPage = 1, onPageCha
 
   return (
     <nav aria-label={label}>
-      <ul className="m-0 flex list-none items-center gap-0.5 rounded-[12px] bg-(--pg-well) p-1">
+      <ul className="m-0 flex list-none items-center gap-0.5 rounded-[14px] bg-(--pg-well) p-1 shadow-[0_0_0_1px_var(--pg-edge),0_1px_2px_rgb(0_0_0/0.04)]">
         <li className="mr-0.5 border-0 border-r border-solid border-(--pg-edge) pr-0.5">
           <StepButton icon={ArrowLeft01Icon} label="Previous page" disabled={page === 1} onClick={() => goTo(page - 1)} />
         </li>
@@ -148,9 +148,9 @@ export function PaginationDemo({ playing }: { playing?: boolean } = {}) {
 
   return (
     <MotionConfig transition={SPRING} reducedMotion="user">
-      <div ref={shell} className={`${THEME} not-prose grid w-fit max-w-full justify-items-center gap-3 rounded-[20px] border border-solid border-(--pg-edge) bg-(--pg-surface) p-3 font-sans`}>
+      <div ref={shell} className={`${THEME} not-prose grid w-fit max-w-full justify-items-center gap-3 font-sans`}>
         <Pagination total={TOTAL} page={page} onPageChange={setPage} label="Orders pages" />
-        <p className="m-0 w-full border-0 border-t border-solid border-(--pg-edge) px-2 pt-3 pb-0.5 text-center text-[12.5px] text-(--pg-muted) tabular-nums">
+        <p className="m-0 w-full px-2 text-center text-[12.5px] text-(--pg-muted) tabular-nums">
           Showing <Remold.Text className="inline-block font-medium whitespace-nowrap text-(--pg-ink)">{`${first}–${last}`}</Remold.Text> of {ORDERS} orders
         </p>
       </div>

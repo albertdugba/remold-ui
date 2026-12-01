@@ -11,10 +11,39 @@ tags: ["Motion", "Base UI"]
 
 ## Things to try
 
-- **Type what you send.** What they get rolls with it, at today's rate.
-- **Change a currency.** Tap either currency and the card turns into a list of every currency, with a search at the top. Type a code or a name (try "ced"), then pick one with a click or Enter. Picking the currency already on the other side swaps them.
-- **Swap.** The two currencies trade places and the swap button turns.
+- **Type what you send, or what they get.** Both amounts are editable. Whichever you typed becomes "exactly", and the other side, the fee and the Send button roll to match.
+- **Change a currency.** Tap either currency and the card turns into a list of every currency, with a search at the top. Type a code or a name (try "ced"), then pick one with a click or Enter. The row's flag and code fly back into the card as the other rows drop away. Picking the currency already on the other side swaps them.
+- **Swap.** The two currency pills fly past each other into the other card, the one going down swinging out of the way, and the amounts roll once they cross.
 - **Press Send.** It turns into Sending, then Sent, and goes back.
+
+## Usage
+
+Drop it in with your own defaults, fee and transfer:
+
+```tsx
+<CurrencyConverter
+  defaultFrom="EUR"
+  defaultTo="GBP"
+  defaultAmount="250"
+  fee={{ share: 0.005, fixedUsd: 0.3 }}
+  arrival="Usually within a day"
+  onSend={async (transfer) => {
+    // transfer: { from, to, rate, sends, gets, fee }
+    await createTransfer(transfer);
+  }}
+/>
+```
+
+To drive it yourself, or read the quote somewhere else, take the state from the hook and render the view:
+
+```tsx
+const converter = useCurrencyConverter({ defaultFrom: "USD", defaultTo: "JPY" });
+
+<CurrencyConverterView converter={converter} />
+<p>They get {converter.transfer?.gets}</p>
+```
+
+The hook gives you the quote (`transfer`, `pending` while typing settles) and the actions behind every control: `type(side, amount)`, `swap()`, `open(side)`, `pick(code)`, `send()` and `reset()`. `quoteTransfer(amount, fixedSide, rate, fee)` is the pricing on its own, with no React.
 
 ## Install
 
@@ -28,11 +57,17 @@ The install command adds these for you. If you copy the code by hand, install th
 
 ## How it works
 
-- **Real data, nothing made up.** The rates come from [ExchangeRate-API](https://www.exchangerate-api.com)'s free endpoint, fetched once and shared by every converter on the page. Currency names come from the browser's `Intl.DisplayNames`, decimal places from `Intl.NumberFormat`, and each flag is built from the country letters at the start of the currency's code. While the rates load the card says so, and if they can't be reached it offers to try again.
+- **State and view are separate.** `useCurrencyConverter` holds the amounts, the debounced quote, the picker and sending. `CurrencyConverterView` keeps only the motion and works it out from what changed, so a swap or a pick looks the same whether a person or your code made it.
+- **Typing settles first.** The quote updates 600ms after the last key, not on every keystroke. Until then the other side and the fee dim, so it's clear they're about to change.
+- **Both sides drive.** The side you type in is fixed and the other is worked out from it, fee included, so asking for exactly 500 USD tells you what to send. A side that isn't being typed in shows its amount on odometer reels over its input, and clicking it hands you the plain number to edit.
+- **Details under the amounts.** Today's rate, the total fee and the arrival time sit in their own rows. The rate and fee roll as they change.
+- **Real rates.** The rates come from [ExchangeRate-API](https://www.exchangerate-api.com)'s free endpoint, fetched once and shared by every converter on the page. Currency names come from the browser's `Intl.DisplayNames`, decimal places from `Intl.NumberFormat`, and each flag is built from the country letters at the start of the currency's code. While the rates load the card says so, and if they can't be reached it offers to try again.
 - **One tray that springs.** The card animates its real height to whichever face is showing and clips what's inside, so its edge bounces while text never stretches.
-- **The label and pill travel.** "You send" and the currency pill fly up to become the list's header (`layoutId`), blurring slightly on the way. The label crossfades into "Select currency" as it moves, and the pill turns into the close button.
-- **Everything else scales in place.** The other parts wait at 94% size, blurred and transparent, and spring in with the rows a beat behind each other. Leaving is quicker than arriving. Pressing a pill grows it a little.
+- **The label and pill travel.** "You send" and the currency pill fly up to become the list's header (`layoutId`). The label crossfades into "Select currency" as it moves, and the pill turns into the close button.
+- **A pill belongs to its currency, not its side.** Each pill's `layoutId` is its code, so on a swap GBP and USD really trade places, and a picked row's flag and code fly into the card as the new pill. They move by position only, so text never stretches. The pill going down swings out to the side and back, so the two don't pass through each other.
+- **Odometer digits.** What they get and the rate roll digit by digit on reels. After a swap the reels wait a beat, until the pills have crossed.
+- **Everything else steps in and out.** The other parts rise in with the rows a beat behind each other. Leaving is quicker than arriving: the rows drop away top to bottom before the list fades. Pressing a pill grows it a little.
 - **Built on Base UI.** Autocomplete handles the search, the keyboard and the list; Escape or the pill closes it and focus returns to where you were.
-- **Motion does every animation:** the tray, the travelling header, the rows, the rolling digits and Send's label.
+- **Motion does every animation:** the tray, the travelling header and pills, the rows, the rolling digits and Send's label.
 
-<Callout>Send is pretend. Wire your transfer up in `send`. ExchangeRate-API's free tier updates daily and asks for the credit shown under the card.</Callout>
+<Callout>Send, the fee (0.41% plus about 45 US cents) and the arrival time are examples. Pass your own as `fee`, `arrival` and `onSend`. ExchangeRate-API's free tier updates daily and asks for the credit shown under the card.</Callout>

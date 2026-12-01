@@ -4,7 +4,7 @@ import { AnimatePresence, MotionConfig, motion } from "motion/react";
 const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 const SPIN = { type: "spring" as const, duration: 0.7, bounce: 0.12 };
 
-export function Odometer({ value, className }: { value: string; className?: string }) {
+export function Odometer({ value, className, delay = 0 }: { value: string; className?: string; delay?: number }) {
   const characters = value.split("");
   return (
     <MotionConfig reducedMotion="user">
@@ -35,7 +35,7 @@ export function Odometer({ value, className }: { value: string; className?: stri
                         className="absolute top-0 left-0 flex w-full flex-col"
                         initial={false}
                         animate={{ y: `${-digit * 10}%` }}
-                        transition={SPIN}
+                        transition={{ ...SPIN, delay }}
                       >
                         {DIGITS.map((reelDigit) => (
                           <span key={reelDigit} className="block h-[1em] text-center leading-none">

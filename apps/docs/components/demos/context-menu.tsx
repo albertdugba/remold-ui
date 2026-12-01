@@ -382,7 +382,7 @@ const money = (amount: number) => `$${amount.toLocaleString("en-US")}`;
 const campaignsIn = (entries: readonly Entry[], folder: string) => entries.filter((entry) => entry.kind === "campaign" && within(entries, entry, folder));
 
 const ROW_BASE =
-  "flex h-[30px] cursor-default items-center gap-1.5 rounded-[8px] pr-2 text-[13px] font-medium text-(--cm-text) transition-[background-color,color,box-shadow] duration-150 ease-out select-none hover:bg-(--cm-hover) data-selected:bg-(--cm-surface) data-selected:text-(--cm-ink) data-selected:shadow-[0_0_0_0.5px_var(--cm-line),0_1px_2px_rgb(0_0_0/0.06)] data-targeted:shadow-[inset_0_0_0_1.5px_var(--cm-select-ink)]";
+  "flex h-[30px] w-full cursor-pointer items-center gap-1.5 rounded-[8px] border-0 bg-transparent pr-2 text-left text-[13px] font-medium text-(--cm-text) transition-[background-color,color,box-shadow] duration-150 ease-out select-none hover:bg-(--cm-hover) focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--cm-select-ink) data-selected:bg-(--cm-surface) data-selected:text-(--cm-ink) data-selected:shadow-[0_0_0_0.5px_var(--cm-line),0_1px_2px_rgb(0_0_0/0.06)] data-targeted:shadow-[inset_0_0_0_1.5px_var(--cm-select-ink)]";
 
 function CampaignMeta({ entry }: { entry: Entry }) {
   const status = entry.status ?? "draft";
@@ -415,7 +415,8 @@ function Branch({ parent, depth, value, onSelect }: { parent: string | null; dep
             exit={reduced ? { opacity: 0 } : { opacity: 0, height: 0, transition: { duration: 0.2, ease: "easeOut" } }}
             transition={SLIDE}
           >
-            <div
+            <button
+              type="button"
               data-entry={entry.id}
               data-selected={value.folder === entry.id || undefined}
               data-targeted={(value.open && value.target === entry.id) || undefined}
@@ -439,7 +440,7 @@ function Branch({ parent, depth, value, onSelect }: { parent: string | null; dep
               </span>
               <span className="truncate">{entry.name}</span>
               {folder ? <span className="ml-auto pl-2 text-[11.5px] font-normal text-(--cm-faint) tabular-nums">{campaignsIn(value.entries, entry.id).length}</span> : <CampaignMeta entry={entry} />}
-            </div>
+            </button>
             {expanded && (
               <ul className="m-0 grid gap-px p-0">
                 <Branch parent={entry.id} depth={depth + 1} value={value} onSelect={onSelect} />

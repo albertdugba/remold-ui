@@ -95,35 +95,89 @@ function Seal({ design, big }: { design: NoteDesign; big?: boolean }) {
   );
 }
 
+/** The fan: each card's place, by its distance from the middle of the hand. */
+const SPREAD = 76;
+const TILT = 6.5;
+const DIP = 7;
+
 function PickStage({ designs, to, onPick }: { designs: NoteDesign[]; to: string; onPick: (design: string) => void }) {
+  const [lifted, setLifted] = useState<string | null>(null);
+  const middle = (designs.length - 1) / 2;
+  const looking = designs.find((design) => design.id === lifted);
+
   return (
-    <motion.div key="pick" className="grid gap-3" exit={{ opacity: 0, transition: QUICK }}>
-      <motion.p {...part(0.04)} className="m-0 px-1 text-[13.5px] text-(--gn-muted)">
-        It's printed and tucked in with {to}'s order. Pick a card to start.
+    <motion.div key="pick" className="grid gap-2" exit={{ opacity: 0, transition: QUICK }}>
+      <motion.p {...part(0.04)} className="m-0 px-1 text-[14px] text-(--gn-muted)">
+        Printed and tucked in with {to}'s order.
       </motion.p>
 
-      <div className="grid grid-cols-4 gap-2" role="group" aria-label="Card designs">
-        {designs.map((design, index) => (
-          <motion.span key={design.id} className="grid" {...part(0.08 + index * 0.04)}>
-            <Button
-              aria-label={`${design.name} card`}
-              className={`grid cursor-pointer justify-items-center gap-1.5 rounded-[14px] border-0 bg-transparent p-0 text-inherit ${FOCUS}`}
-              onClick={() => onPick(design.id)}
-              render={<motion.button whileHover={{ y: -2 }} whileTap={{ scale: 0.96 }} />}
+      <div
+        className="relative h-[200px]"
+        role="group"
+        aria-label="Card designs"
+        // The lifted card covers its neighbours, so hover on the cards themselves would stick to it.
+        // The pointer's place across the fan decides instead: each card owns the slot around its middle.
+        onPointerMove={(event) => {
+          if (event.pointerType !== "mouse") return;
+          const box = event.currentTarget.getBoundingClientRect();
+          const slot = Math.round((event.clientX - (box.left + box.width / 2)) / SPREAD + middle);
+          const index = Math.min(designs.length - 1, Math.max(0, slot));
+          const next = designs[index]!.id;
+          if (next !== lifted) setLifted(next);
+        }}
+        onPointerLeave={() => setLifted(null)}
+      >
+        {designs.map((design, index) => {
+          const offset = index - middle;
+          const up = lifted === design.id;
+          return (
+            <motion.span
+              key={design.id}
+              className="absolute top-7 left-1/2 -ml-[54px] grid"
+              style={{ zIndex: up ? 10 : index }}
+              {...part(0.06 + index * 0.04)}
             >
-              <motion.span
-                layoutId={`gn-note-${design.id}`}
-                transition={CARRY}
-                className={`grid aspect-[4/5] w-full place-items-center ${NOTE}`}
-                style={{ ...colours(design), borderRadius: 12 }}
+              <Button
+                aria-label={`${design.name} card`}
+                className={`grid cursor-pointer rounded-[14px] border-0 bg-transparent p-0 text-inherit ${FOCUS}`}
+                onClick={() => onPick(design.id)}
+                onFocus={() => setLifted(design.id)}
+                onBlur={() => setLifted((current) => (current === design.id ? null : current))}
+                render={<motion.button whileTap={{ scale: 0.97 }} />}
               >
-                <HugeiconsIcon icon={design.icon} strokeWidth={1.8} className="size-6" aria-hidden="true" />
-              </motion.span>
-              <span className="text-[12.5px] font-medium text-(--gn-muted)">{design.name}</span>
-            </Button>
-          </motion.span>
-        ))}
+                <motion.span
+                  layoutId={`gn-note-${design.id}`}
+                  transition={CARRY}
+                  className={`relative grid h-[140px] w-[108px] content-between justify-items-start overflow-hidden p-3 text-left shadow-[0_1px_2px_rgb(0_0_0/0.06),0_14px_28px_-18px_rgb(0_0_0/0.45),inset_0_0_0_1px_rgb(255_255_255/0.45)] ${NOTE}`}
+                  style={{ ...colours(design), borderRadius: 14 }}
+                  initial={false}
+                  animate={{
+                    x: offset * SPREAD,
+                    y: up ? -18 : Math.abs(offset) * DIP,
+                    rotate: up ? offset * TILT * 0.3 : offset * TILT,
+                    scale: up ? 1.05 : 1,
+                  }}
+                >
+                  {/* Fanned cards cover each other's right side, so everything that matters sits on the left. */}
+                  <HugeiconsIcon
+                    icon={design.icon}
+                    strokeWidth={1.2}
+                    className="pointer-events-none absolute -right-6 -bottom-6 size-[104px] opacity-[0.13]"
+                    aria-hidden="true"
+                  />
+                  <HugeiconsIcon icon={design.icon} strokeWidth={1.8} className="relative size-6" aria-hidden="true" />
+                  <span className="relative text-[13px] leading-none font-semibold tracking-[-0.01em]">{design.name}</span>
+                </motion.span>
+              </Button>
+            </motion.span>
+          );
+        })}
       </div>
+
+      <p className="m-0 h-5 text-center text-[13px] text-(--gn-muted)" aria-live="polite">
+        {/* One label that morphs, so sweeping across the cards never stacks old names. */}
+        <Remold.Text>{looking ? `${looking.name} · tap to write` : "Pick a card to start"}</Remold.Text>
+      </p>
     </motion.div>
   );
 }
@@ -365,7 +419,7 @@ export function GiftNote({ designs, to, from, value, defaultValue = EMPTY, onVal
         aria-label="Gift note"
         initial={false}
         animate={{ height: height ?? "auto" }}
-        className={`w-[min(100%,420px)] overflow-hidden rounded-[28px] bg-(--gn-surface) ${PALETTE}`}
+        className={`w-[min(100%,420px)] overflow-hidden rounded-[28px] bg-(--gn-surface) shadow-[0_1px_2px_rgb(24_24_27/0.03),0_10px_28px_-18px_rgb(24_24_27/0.12)] dark:shadow-[0_10px_28px_-18px_rgb(0_0_0/0.45)] ${PALETTE}`}
         style={{ "--gn-accent": theme.accent, "--gn-accent-ink": theme.accentInk } as CSSProperties}
       >
         <LayoutGroup id="gift-note">

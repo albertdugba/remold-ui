@@ -94,7 +94,7 @@ export function CodeField({
               ref={index === 0 ? inputRef : undefined}
               aria-labelledby={index === 0 ? `${id}-label` : undefined}
               aria-label={index === 0 ? undefined : `Digit ${index + 1} of ${length}`}
-              aria-describedby={describedBy}
+              aria-describedby={index === 0 ? describedBy : undefined}
               className="absolute inset-0 size-full cursor-text rounded-[inherit] border-0 bg-transparent p-0 text-center text-base text-transparent caret-transparent outline-none selection:bg-transparent selection:text-transparent"
               onFocus={(event) => {
                 setFocused(index);
