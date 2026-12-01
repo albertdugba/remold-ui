@@ -1,15 +1,12 @@
-import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import ts from "typescript";
 
-const files = execFileSync("rg", ["--files", "components", "app", "-g", "*.tsx", "-g", "*.jsx"], {
-  cwd: new URL("..", import.meta.url),
-  encoding: "utf8",
-})
-  .trim()
-  .split("\n")
-  .filter(Boolean)
-  .filter((file) => !file.includes("/generated/"));
+// Walk the folders with Node rather than shelling out, so the check runs anywhere, CI included.
+const files = ["components", "app"]
+  .flatMap((folder) => readdirSync(new URL(`../${folder}`, import.meta.url), { recursive: true }).map((path) => `${folder}/${path}`))
+  .filter((file) => /\.(tsx|jsx)$/.test(file))
+  .filter((file) => !file.includes("/generated/"))
+  .sort();
 
 const nativeControls = new Set(["a", "button", "input", "select", "summary", "textarea"]);
 const compositeRoles = new Set(["option"]);
