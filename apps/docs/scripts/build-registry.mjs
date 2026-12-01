@@ -36,6 +36,16 @@ const ITEMS = [
     "A web payment panel: flip Schedule for later to set a start date and repeat in fields that open inline stacked choices, with a plain sentence of what will happen.",
   ],
   [
+    "approval-chain",
+    "Funds request",
+    "A team's request for company funds with its approvers on a route: approve with a note and the request travels on to Finance, or send it back to the requester.",
+  ],
+  [
+    "add-to-bag",
+    "Add to bag",
+    "A product card where colour swatches swap the photo, a missing size gets a nudge, and Add to bag turns into a summary of what you added while the bag pill shows it.",
+  ],
+  [
     "card-reveal",
     "Virtual card",
     "A virtual card that tilts toward the pointer and flips over in 3D to show its full details, each with a copy button, then turns back on its own.",

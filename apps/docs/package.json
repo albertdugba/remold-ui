@@ -7,6 +7,7 @@
     "build": "node scripts/build-registry.mjs && next build --webpack",
     "start": "next start --port 5192",
     "typecheck": "next typegen && tsc --noEmit",
+    "test": "node scripts/check-keyboard-accessibility.mjs",
     "cf:deploy": "wrangler deploy",
     "cf:preview": "wrangler dev",
     "usage": "node scripts/usage.mjs",

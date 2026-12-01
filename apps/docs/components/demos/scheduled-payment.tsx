@@ -115,7 +115,7 @@ const formatAmount = (raw: string) => {
 const pounds = (amount: number, alwaysPence = false) =>
   `£${amount.toLocaleString("en-GB", { minimumFractionDigits: alwaysPence || !Number.isInteger(amount) ? 2 : 0, maximumFractionDigits: 2 })}`;
 
-const ScriptedHoverContext = createContext<string | null>(null);
+export const ScriptedHoverContext = createContext<string | null>(null);
 
 function useChangedRecently(value: unknown, duration: number) {
   const [recently, setRecently] = useState(false);

@@ -240,6 +240,20 @@ const PREVIEWS: Record<string, Preview> = {
     maxZoom: FORM_ZOOM,
   },
 
+  "approval-chain": {
+    Component: load(() => import("./demos/approval-chain").then((m) => m.ApprovalChainDemo)),
+    width: 448,
+    surface: true,
+    maxZoom: FORM_ZOOM,
+  },
+
+  "add-to-bag": {
+    Component: load(() => import("./demos/add-to-bag").then((m) => m.AddToBagDemo)),
+    width: 380,
+    surface: true,
+    maxZoom: FORM_ZOOM,
+  },
+
   "scheduled-payment": {
     Component: load(() => import("./demos/scheduled-payment").then((m) => m.ScheduledPaymentDemo)),
     width: 420,

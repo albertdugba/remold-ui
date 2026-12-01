@@ -1078,6 +1078,240 @@ html > body[data-scroll-locked] {
   pointer-events: auto;
 }
 
+/* The categories: separate grey pills, with one black highlight that slides to what's picked */
+.hp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hp-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 38px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--color-fd-foreground) 6%, var(--color-fd-background));
+  color: color-mix(in oklab, var(--color-fd-foreground) 80%, transparent);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease-out,
+    color 0.25s ease-out,
+    transform 160ms ease-out;
+}
+
+.hp-chip[data-pressed] {
+  color: var(--color-fd-background);
+}
+
+.hp-chip-picked {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--color-fd-foreground);
+}
+
+.hp-chip-label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hp-chip-count {
+  min-width: 1.5em;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in oklab, currentColor 10%, transparent);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+  text-align: center;
+  opacity: 0.85;
+}
+
+.hp-chip[data-pressed] .hp-chip-count {
+  background: color-mix(in oklab, currentColor 18%, transparent);
+}
+
+.hp-chip svg {
+  margin-right: -4px;
+  opacity: 0.7;
+}
+
+.hp-chip:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hp-chip:not([data-pressed]):hover {
+    background: color-mix(in oklab, var(--color-fd-foreground) 10%, var(--color-fd-background));
+    color: var(--color-fd-foreground);
+  }
+}
+
+.hp-chip:focus-visible {
+  outline: 2px solid var(--color-fd-foreground);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hp-chip {
+    transition: none;
+  }
+}
+
+/* Browse all: category pills, search and count above the shelf. */
+.rm-browser-bar {
+  --rm-fade: 40px;
+  margin: 0 -4px 12px;
+  padding: 4px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: 4px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.rm-browser-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.rm-browser-bar .hp-chips {
+  flex-wrap: nowrap;
+  width: max-content;
+}
+
+.rm-browser-bar[data-more-after] {
+  mask-image: linear-gradient(to right, #000 calc(100% - var(--rm-fade)), transparent);
+}
+
+.rm-browser-bar[data-more-before] {
+  mask-image: linear-gradient(to right, transparent, #000 var(--rm-fade));
+}
+
+.rm-browser-bar[data-more-before][data-more-after] {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--rm-fade),
+    #000 calc(100% - var(--rm-fade)),
+    transparent
+  );
+}
+
+.rm-browser-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.rm-browser-search {
+  display: flex;
+  flex: 1 1 220px;
+  align-items: center;
+  gap: 8px;
+  max-width: 280px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--color-fd-border);
+  border-radius: 10px;
+  background: var(--color-fd-background);
+  color: var(--color-fd-muted-foreground);
+  transition: border-color 150ms ease-out;
+}
+
+.rm-browser-search:focus-within {
+  border-color: color-mix(in oklab, var(--color-fd-foreground) 35%, transparent);
+}
+
+.rm-browser-search svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+
+.rm-browser-search input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  background: none;
+  color: var(--color-fd-foreground);
+  font: inherit;
+  font-size: 13.5px;
+  outline: none;
+}
+
+.rm-browser-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.rm-browser-search button {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.rm-browser-search button:hover {
+  background: var(--rm-tile);
+  color: var(--color-fd-foreground);
+}
+
+.rm-browser-count {
+  flex: none;
+  margin: 0;
+  color: var(--color-fd-muted-foreground);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rm-browser-empty {
+  margin: 32px 0;
+  color: var(--color-fd-muted-foreground);
+  font-size: 14px;
+  text-align: center;
+}
+
+.rm-browser-empty button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-fd-foreground);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.rm-card[hidden] {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .rm-browser-search {
+    max-width: none;
+  }
+
+  .rm-browser-row {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+}
+
 /* Keep each demo's own frame. It is part of the interaction being demonstrated. */
 .rm-preview-inner > * {
   margin: 0 !important;

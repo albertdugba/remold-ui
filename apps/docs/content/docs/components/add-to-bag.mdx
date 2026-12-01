@@ -1,0 +1,37 @@
+---
+title: "Add to bag"
+description: "A product card for a shop: colour swatches swap the photo, a missing size gets a nudge, and Add to bag turns into a summary of exactly what you added while the bag shows it."
+status: "new"
+tags: ["Motion", "Base UI"]
+---
+
+<Stage name="add-to-bag" code={<Source demo="add-to-bag" />} minHeight={760}>
+  <AddToBagDemo />
+</Stage>
+
+## Things to try
+
+- **Pick a colour.** The photo changes to that colourway and the ring slides to the swatch.
+- **Press Add to bag without a size.** The sizes shake and the label asks you to pick one.
+- **Pick L.** It's low on stock, so the label says how many are left. XL is sold out.
+- **Add it.** The button turns into a summary of what you added, and the bag shows its photo for a moment as the count goes up. Change the colour or size and it's a button again.
+
+## Install
+
+<AddCommand name="add-to-bag" />
+
+## Dependencies
+
+The install command adds these for you. If you copy the code by hand, install them yourself.
+
+<Dependencies demo="add-to-bag" />
+
+## How it works
+
+- **Built on Base UI.** Colour and size are `RadioGroup`s, so arrow keys move between options and sold-out sizes are skipped.
+- **The button becomes the receipt.** Add to bag and the summary are the same element. It springs to its new size and shape while the label swaps out for the photo, name, colour, size and price.
+- **The bag confirms it.** The bag pill grows to show the added item's photo next to the new count, then shrinks back.
+- **Highlights travel.** The swatch ring and the picked size each slide to the new choice (`layoutId`).
+- **Controlled.** Pass `colour`, `size` and `bag` with their change handlers, and your own `product` with its colourways and stock.
+
+<Callout>The jacket, its colourways and stock are examples. Wire `onAdd` to your cart.</Callout>

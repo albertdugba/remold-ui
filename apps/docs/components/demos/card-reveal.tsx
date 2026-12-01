@@ -49,9 +49,15 @@ function CopyButton({ field, copied, onCopy }: { field: Field; copied: boolean; 
   );
 }
 
-function Front() {
+function Front({ disabled, onShow }: { disabled: boolean; onShow: () => void }) {
   return (
-    <div className={`absolute inset-0 flex flex-col justify-between rounded-[22px] p-6 text-white [backface-visibility:hidden] ${SURFACE}`}>
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onShow}
+      aria-label="Show virtual card details"
+      className={`absolute inset-0 flex cursor-pointer flex-col justify-between rounded-[22px] border-0 p-6 text-left text-white [backface-visibility:hidden] ${SURFACE}`}
+    >
       <div className="flex items-center justify-between">
         <span className="flex items-center gap-1.5 text-[16px] font-semibold tracking-[-0.01em]">
           <RemoldLogo className="size-[19px]" />
@@ -68,7 +74,7 @@ function Front() {
         <span className="text-[18px] font-medium tracking-[0.12em] tabular-nums">•••• 1681</span>
         <span className="text-[12px] font-medium text-white/60">Debit</span>
       </div>
-    </div>
+    </button>
   );
 }
 
@@ -152,11 +158,8 @@ export function FlipCard({ value, onValueChange }: { value: CardValue; onValueCh
     <div className="grid w-[min(100%,360px)] justify-items-center gap-6">
       <div className="w-full [perspective:1200px]" onPointerMove={track} onPointerLeave={settle}>
         <motion.div
-          className="relative aspect-[1.586] w-full cursor-pointer [transform-style:preserve-3d]"
+          className="relative aspect-[1.586] w-full [transform-style:preserve-3d]"
           style={{ rotateX: tiltX, rotateY: tiltY }}
-          onClick={toggle}
-          role="group"
-          aria-label={value.flipped ? `Card ${DETAILS.number.value}, expires ${DETAILS.expiry.value}, CVC ${DETAILS.cvc.value}` : "Virtual card ending 1681"}
         >
           <span className="absolute inset-x-6 -bottom-5 h-8 rounded-full bg-[#1e1b4b]/40 blur-xl dark:bg-black/60" aria-hidden="true" />
           <motion.div
@@ -165,7 +168,7 @@ export function FlipCard({ value, onValueChange }: { value: CardValue; onValueCh
             animate={{ rotateY: value.flipped ? 180 : 0 }}
             transition={FLIP}
           >
-            <Front />
+            <Front disabled={value.flipped} onShow={toggle} />
             <Back value={value} onCopy={copy} />
           </motion.div>
           <motion.span className="pointer-events-none absolute inset-0 rounded-[22px] mix-blend-soft-light" style={{ background: glare }} aria-hidden="true" />

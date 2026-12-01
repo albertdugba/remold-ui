@@ -74,7 +74,12 @@ const CARDS: Card[] = [
 ];
 
 const HOLDER_TOP = 214;
-const CLOSED = [HOLDER_TOP + 10, HOLDER_TOP + 24, HOLDER_TOP + 38];
+// The cards stand pulled up out of the holder, stepped so each one's top band shows.
+// The back card must still end above the leather's bottom edge, or it shows under the wallet
+// (cards are 192px tall and the holder 226px, so the last card may start at most 34px in).
+const CLOSED = [HOLDER_TOP - 62, HOLDER_TOP - 29, HOLDER_TOP + 4];
+// When one card is chosen the rest drop into the holder as it sinks away, so they leave the stage with it.
+const TUCKED = [HOLDER_TOP + 10, HOLDER_TOP + 19, HOLDER_TOP + 28];
 const OPEN = [0, 64, 128];
 const PEEK = [16, 11, 6];
 
@@ -107,23 +112,20 @@ const LOOK = {
 
 function Summary({ card, primary, onPrimaryChange }: { card: Card; primary: boolean; onPrimaryChange: (on: boolean) => void }) {
   return (
-    <div className="flex items-end gap-2 px-1 pb-0.5">
-      <span className="grid gap-px">
-        <span className="text-[11.5px] font-medium text-(--wa-muted)">Balance</span>
-        <b className="text-[20px] font-bold tracking-[-0.025em] tabular-nums">{card.balance}</b>
+    <div className="flex items-center justify-between gap-3 rounded-2xl bg-(--wa-panel) px-4 py-3">
+      <span className="grid gap-0.5">
+        <span className="text-[12px] font-medium text-(--wa-muted)">Balance · {card.due}</span>
+        <b className="text-[24px] leading-tight font-bold tracking-[-0.03em] tabular-nums">{card.balance}</b>
       </span>
-      <span className="mb-1 rounded-full bg-[color-mix(in_oklab,var(--wa-ink)_7%,transparent)] px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap text-(--wa-muted)">
-        {card.due}
-      </span>
-      <label className="mb-0.5 ml-auto flex cursor-pointer items-center gap-[7px] text-[12.5px] font-semibold text-(--wa-muted)">
-        <span>Default</span>
+      <label className="flex cursor-pointer items-center gap-2.5 text-[13px] font-medium text-(--wa-muted)">
+        <span>Default card</span>
         <Switch.Root
-          className={`relative h-[23px] w-[38px] cursor-pointer rounded-full border-0 bg-[color-mix(in_oklab,var(--wa-muted)_35%,transparent)] p-0 transition-colors duration-250 data-checked:bg-[#34c759] ${FOCUS}`}
+          className={`relative h-[26px] w-[44px] flex-none cursor-pointer rounded-full border-0 bg-[color-mix(in_oklab,var(--wa-muted)_30%,transparent)] p-0 transition-colors duration-250 data-checked:bg-[#34c759] ${FOCUS}`}
           checked={primary}
           onCheckedChange={onPrimaryChange}
           aria-label={`Make ${nameOf(card)} your default card`}
         >
-          <Switch.Thumb className="absolute top-0.5 left-0.5 size-[19px] rounded-full bg-white shadow-[0_1px_3px_rgb(0_0_0/0.3)] transition-transform duration-350 ease-[cubic-bezier(0.3,1.4,0.5,1)] data-checked:translate-x-[15px] motion-reduce:transition-none" />
+          <Switch.Thumb className="absolute top-0.5 left-0.5 size-[22px] rounded-full bg-white shadow-[0_1px_3px_rgb(0_0_0/0.25)] transition-transform duration-350 ease-[cubic-bezier(0.3,1.4,0.5,1)] data-checked:translate-x-[18px] motion-reduce:transition-none" />
         </Switch.Root>
       </label>
     </div>
@@ -132,12 +134,12 @@ function Summary({ card, primary, onPrimaryChange }: { card: Card; primary: bool
 
 function Transactions({ card, rows, tall }: { card: Card; rows: number; tall?: boolean }) {
   return (
-    <div className="overflow-hidden rounded-2xl bg-(--wa-panel)">
-      <p className="m-0 flex items-center justify-between px-3.5 pt-[9px] pb-px">
-        <b className="text-[13.5px] font-[650] tracking-[-0.01em]">Latest transactions</b>
+    <div className="overflow-hidden rounded-2xl bg-(--wa-panel) pb-1">
+      <p className="m-0 flex items-center justify-between px-4 pt-3 pb-1">
+        <b className="text-[12px] font-semibold text-(--wa-muted)">Latest transactions</b>
         <button
           type="button"
-          className={`cursor-pointer border-0 bg-transparent py-0.5 text-[13px] font-medium text-[#0066cc] dark:text-[#0a84ff] ${FOCUS}`}
+          className={`cursor-pointer border-0 bg-transparent py-0.5 text-[12.5px] font-medium text-[#0066cc] dark:text-[#0a84ff] ${FOCUS}`}
         >
           See all
         </button>
@@ -151,10 +153,10 @@ function Transactions({ card, rows, tall }: { card: Card; rows: number; tall?: b
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ ...SPRING, delay: 0.16 + row * 0.04 }}
-              className={`relative flex items-center gap-[11px] pr-3.5 pl-3 not-first:before:absolute not-first:before:top-0 not-first:before:right-0 not-first:before:left-[57px] not-first:before:h-px not-first:before:bg-(--wa-line) not-first:before:content-[''] ${tall ? "h-[46px]" : "h-[43px]"}`}
+              className={`relative flex items-center gap-3 px-4 not-first:before:absolute not-first:before:top-0 not-first:before:right-4 not-first:before:left-[62px] not-first:before:h-px not-first:before:bg-(--wa-line) not-first:before:content-[''] ${tall ? "h-[56px]" : "h-[52px]"}`}
             >
               <span
-                className="grid size-8 flex-none place-items-center rounded-[9px] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.12)]"
+                className="grid size-[34px] flex-none place-items-center rounded-[10px] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.12)]"
                 style={{ background: brand.color }}
                 aria-hidden="true"
               >
@@ -162,15 +164,15 @@ function Transactions({ card, rows, tall }: { card: Card; rows: number; tall?: b
                   <path d={brand.path} />
                 </svg>
               </span>
-              <span className="grid min-w-0 flex-1 leading-[1.25]">
-                <b className="truncate text-[14px] font-semibold">{brand.name}</b>
-                <span className="truncate text-[12px] text-(--wa-muted)">{transaction.when}</span>
+              <span className="grid min-w-0 flex-1 gap-0.5 leading-tight">
+                <b className="truncate text-[14.5px] font-semibold tracking-[-0.01em]">{brand.name}</b>
+                <span className="truncate text-[12.5px] text-(--wa-muted)">{transaction.when}</span>
               </span>
               <span
                 data-pending={transaction.note?.tone === "pending" || undefined}
-                className="group/amount grid flex-none justify-items-end leading-[1.25]"
+                className="group/amount grid flex-none justify-items-end gap-0.5 leading-tight"
               >
-                <b className="text-[14px] font-semibold tabular-nums group-data-pending/amount:text-(--wa-muted)">
+                <b className="text-[14.5px] font-semibold tabular-nums group-data-pending/amount:text-(--wa-muted)">
                   {transaction.amount}
                 </b>
                 {transaction.note && (
@@ -304,7 +306,7 @@ export function WalletStack({
   const sunk = chosen && !wide ? SUNK : 0;
   const yOf = (card: Card, index: number) => {
     if (chosen === card.id) return 0;
-    if (chosen) return CLOSED[index]! + sunk;
+    if (chosen) return TUCKED[index]! + sunk;
     if (!open) return CLOSED[index]! - (peeking ? PEEK[index]! : 0);
     return OPEN[index]!;
   };
@@ -455,7 +457,7 @@ export function WalletStack({
               >
                 <Summary card={picked} primary={wallet.primary === picked.id} onPrimaryChange={makeDefault(picked)} />
 
-                <Transactions card={picked} rows={3} />
+                <Transactions card={picked} rows={2} />
               </motion.div>
             )}
           </AnimatePresence>

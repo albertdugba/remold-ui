@@ -6,69 +6,44 @@ import {
   ArrowDown01Icon,
   ArrowUpDownIcon,
   Cancel01Icon,
+  Clock01Icon,
+  Exchange01Icon,
   Loading03Icon,
+  ReceiptTextIcon,
   Search01Icon,
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
 import { AnimatePresence, LayoutGroup, MotionConfig, motion } from "motion/react";
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 
+import {
+  cleanAmount,
+  currencyFlag,
+  currencyName,
+  formatAmount,
+  useCurrencyConverter,
+  type CurrencyConverterOptions,
+  type CurrencyConverterState,
+  type SendStatus,
+  type Side,
+} from "./use-currency-converter";
+import { Odometer } from "./odometer";
 import { useInPreview } from "./portal-container";
 import { useMeasuredSize } from "./use-measured-size";
 import { useScript } from "./use-script";
 
-const RATES_URL = "https://open.er-api.com/v6/latest/USD";
+export * from "./use-currency-converter";
 
-type Side = "send" | "get";
-type Status = "idle" | "sending" | "sent";
-interface Rates {
-  perUsd: Record<string, number>;
-  updated: Date;
+export interface CurrencyConverterProps extends CurrencyConverterOptions {
+  arrival?: ReactNode;
 }
+
+/* Motion and styles */
 
 const LABELS: Record<Side, string> = {
   send: "You send",
   get: "Recipient gets",
 };
-const names = new Intl.DisplayNames(["en"], { type: "currency" });
-const nameOf = (code: string) => names.of(code) ?? code;
-const FLAG_REGIONS: Record<string, string> = { ANG: "CW" };
-const flagOf = (code: string) =>
-  String.fromCodePoint(
-    ...[...(FLAG_REGIONS[code] ?? code.slice(0, 2))].map((letter) => 0x1f1e6 + letter.charCodeAt(0) - 65),
-  );
-const decimalsOf = (code: string) =>
-  new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: code,
-  }).resolvedOptions().maximumFractionDigits ?? 2;
-const format = (value: number, code: string) =>
-  value.toLocaleString("en-US", {
-    minimumFractionDigits: decimalsOf(code),
-    maximumFractionDigits: decimalsOf(code),
-  });
-
-let ratesRequest: Promise<Rates> | null = null;
-
-function useRates() {
-  const [rates, setRates] = useState<Rates | null>(null);
-  const [failed, setFailed] = useState(false);
-  const load = () => {
-    setFailed(false);
-    ratesRequest ??= fetch(RATES_URL)
-      .then((response) => response.json())
-      .then((body) => ({
-        perUsd: body.rates,
-        updated: new Date(body.time_last_update_utc),
-      }));
-    ratesRequest.then(setRates, () => {
-      ratesRequest = null;
-      setFailed(true);
-    });
-  };
-  useEffect(load, []);
-  return { rates, failed, retry: load };
-}
 
 const SPRING = { type: "spring" as const, duration: 0.5, bounce: 0.18 };
 const FADE = { duration: 0.18 };
@@ -79,8 +54,22 @@ const PART = {
 };
 const TRAVEL = { initial: { opacity: 0.8 }, animate: { opacity: 1 } };
 const CARD_PADDING = 12;
-const SENDING_FOR = 1100;
-const SENT_FOR = 2400;
+const DODGE = 44;
+const DODGE_FOR = 520;
+const RETURN_FOR = 700;
+const STAY = { ...SPRING, layout: { duration: 0 } };
+const SWAP_SETTLE = 0.18;
+const LIST = {
+  shown: { opacity: 1 },
+  leave: { opacity: 0, transition: { duration: 0.16, delay: 0.12 } },
+};
+const LEAVE = {
+  leave: (index: number) => ({
+    opacity: 0,
+    y: 10,
+    transition: { duration: 0.14, ease: "easeIn" as const, delay: index * 0.022 },
+  }),
+};
 
 const PALETTE = [
   "[--fx-surface:#f3f3f5] [--fx-well:#ffffff] [--fx-line:rgb(24_24_27/0.08)] [--fx-ink:#18181b] [--fx-muted:#6c6c75] [--fx-quiet:#a1a1aa]",
@@ -89,33 +78,10 @@ const PALETTE = [
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--fx-ink)";
 const LABEL = "w-fit justify-self-start text-[14px] font-medium text-(--fx-muted)";
-const TRIGGER = `inline-flex h-11 min-w-11 cursor-pointer items-center gap-1.5 rounded-full border-0 bg-transparent px-1 text-[16px] font-[650] whitespace-nowrap text-(--fx-ink) disabled:cursor-default ${FOCUS}`;
+const TRIGGER = `inline-flex h-11 min-w-11 flex-none cursor-pointer items-center gap-1.5 rounded-full border-0 bg-(--fx-surface) pr-3 pl-2 text-[16px] font-[650] whitespace-nowrap text-(--fx-ink) disabled:cursor-default ${FOCUS}`;
 const CHEVRON = "size-[13px] text-(--fx-muted)";
 const AMOUNT =
-  "flex h-[46px] min-w-0 items-baseline border-0 bg-transparent text-[length:clamp(16px,min(13cqi_+_8px,100cqi_/_(var(--fx-chars)_*_0.56)),40px)] leading-[46px] font-semibold tracking-[-0.035em] whitespace-nowrap text-inherit tabular-nums outline-none transition-[font-size] duration-200 ease-out motion-reduce:transition-none";
-
-function Digits({ text }: { text: string }) {
-  const characters = [...text];
-  return (
-    <span className="inline-flex [&>*]:inline-block">
-      <span className="sr-only">{text}</span>
-      <AnimatePresence initial={false} mode="popLayout">
-        {characters.map((character, index) => (
-          <motion.span
-            key={`${characters.length - index}-${character}`}
-            aria-hidden="true"
-            initial={{ y: 10, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: -8, opacity: 0, transition: FADE }}
-            transition={{ duration: 0.16, ease: "easeOut" }}
-          >
-            {character}
-          </motion.span>
-        ))}
-      </AnimatePresence>
-    </span>
-  );
-}
+  "flex h-[50px] w-full min-w-0 items-baseline justify-end border-0 bg-transparent p-0 text-right text-[length:clamp(16px,min(16cqi_+_8px,100cqi_/_(var(--fx-chars)_*_0.6)),44px)] leading-[50px] font-bold tracking-[-0.04em] whitespace-nowrap text-inherit tabular-nums outline-none transition-[font-size] duration-200 ease-out motion-reduce:transition-none";
 
 function Flag({ code, large }: { code: string; large?: boolean }) {
   return (
@@ -124,7 +90,7 @@ function Flag({ code, large }: { code: string; large?: boolean }) {
       className="grid size-5 flex-none place-items-center overflow-hidden rounded-full text-[22px] leading-none shadow-[inset_0_0_0_1px_rgb(24_24_27/0.12)] data-large:size-7 data-large:text-[30px]"
       aria-hidden="true"
     >
-      {flagOf(code)}
+      {currencyFlag(code)}
     </span>
   );
 }
@@ -134,6 +100,7 @@ const HOVER = { type: "spring" as const, stiffness: 460, damping: 34, mass: 0.55
 interface ListProps {
   side: Side;
   code: string;
+  other: string;
   codes: string[];
   query: string;
   onQueryChange: (query: string) => void;
@@ -142,10 +109,10 @@ interface ListProps {
   onClose: () => void;
 }
 
-function CurrencyList({ side, code, codes, query, onQueryChange, focus, onPick, onClose }: ListProps) {
+function CurrencyList({ side, code, other, codes, query, onQueryChange, focus, onPick, onClose }: ListProps) {
   const typed = query.trim().toLowerCase();
   const shown = codes.filter(
-    (other) => !typed || other.toLowerCase().includes(typed) || nameOf(other).toLowerCase().includes(typed),
+    (other) => !typed || other.toLowerCase().includes(typed) || currencyName(other).toLowerCase().includes(typed),
   );
   const visible = shown.slice(0, typed ? 36 : 24);
   const [highlighted, setHighlighted] = useState<string | undefined>();
@@ -161,7 +128,8 @@ function CurrencyList({ side, code, codes, query, onQueryChange, focus, onPick, 
           Select currency
         </motion.span>
         <motion.button
-          layoutId={`fx-pill-${side}`}
+          layoutId={`fx-pill-${code}`}
+          layout="position"
           type="button"
           className={TRIGGER}
           onClick={onClose}
@@ -182,7 +150,7 @@ function CurrencyList({ side, code, codes, query, onQueryChange, focus, onPick, 
         value={query}
         autoHighlight="always"
         onItemHighlighted={(item) => setHighlighted(item)}
-        itemToStringValue={(item: string) => `${item} ${nameOf(item)}`}
+        itemToStringValue={(item: string) => `${item} ${currencyName(item)}`}
         onValueChange={(next, details) =>
           details.reason !== "item-press" && details.reason !== "list-navigation" && onQueryChange(next)
         }
@@ -207,12 +175,14 @@ function CurrencyList({ side, code, codes, query, onQueryChange, focus, onPick, 
             <Autocomplete.Item
               key={item}
               value={item}
-              className="relative grid h-11 cursor-pointer grid-cols-[28px_auto_minmax(0,1fr)_auto] items-center gap-2.5 rounded-[14px] px-2.5 [&>*:not([data-hover])]:relative"
+              className="relative grid h-11 cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5 rounded-[14px] px-2.5 [&>*:not([data-hover])]:relative"
               onClick={() => onPick(item)}
               render={
                 index < 7 ? (
                   <motion.div
                     {...PART}
+                    custom={index}
+                    variants={LEAVE}
                     transition={{
                       duration: 0.18,
                       ease: "easeOut",
@@ -232,9 +202,15 @@ function CurrencyList({ side, code, codes, query, onQueryChange, focus, onPick, 
                   transition={HOVER}
                 />
               )}
-              <Flag code={item} large />
-              <span className="text-[14.5px] font-[650]">{item}</span>
-              <span className="truncate text-[14px] text-(--fx-muted)">{nameOf(item)}</span>
+              <motion.span
+                layoutId={item === code || item === other ? undefined : `fx-pill-${item}`}
+                layout="position"
+                className="inline-flex items-center gap-2.5"
+              >
+                <Flag code={item} large />
+                <span className="text-[14.5px] font-[650]">{item}</span>
+              </motion.span>
+              <span className="truncate text-[14px] text-(--fx-muted)">{currencyName(item)}</span>
               {item === code && (
                 <HugeiconsIcon
                   icon={Tick02Icon}
@@ -254,125 +230,187 @@ function CurrencyList({ side, code, codes, query, onQueryChange, focus, onPick, 
   );
 }
 
-function cleanAmount(typed: string, code: string) {
-  const [whole = "", ...rest] = typed.replace(/[^\d.]/g, "").split(".");
-  const decimals = decimalsOf(code);
-
-  if (rest.length && decimals) return `${whole.slice(0, 9)}.${rest.join("").slice(0, decimals)}`;
-  return whole.slice(0, 9);
-}
-
 function Well({
   id,
   side,
   code,
-  amount,
-  gets,
+  value,
+  draft,
+  fixed,
+  editing,
   failed,
   busy,
   canPick,
   chars,
-  quiet,
-  onAmountChange,
+  dodge,
+  still,
+  settle,
+  waiting,
+  onEdit,
+  onDraftChange,
+  onBlur,
   onPick,
 }: {
   id: string;
   side: Side;
   code: string;
-  amount: string;
-  gets: number | null;
+  value: number | null;
+  draft: string;
+  fixed: boolean;
+  editing: boolean;
   failed: boolean;
   busy: boolean;
   canPick: boolean;
   chars: number;
-  quiet: boolean;
-  onAmountChange: (amount: string) => void;
+  dodge: boolean;
+  still: boolean;
+  settle: number;
+  waiting: boolean;
+  onEdit: () => void;
+  onDraftChange: (draft: string) => void;
+  onBlur: () => void;
   onPick: () => void;
 }) {
-  const sending = side === "send";
   const field = `${id}-${side}`;
+  const shown = value === null ? (failed ? "—" : "…") : formatAmount(value, code);
 
   return (
     <motion.div
       data-well=""
       data-side={side}
-      className="@container relative grid gap-1.5 rounded-[20px] bg-(--fx-well) pt-[18px] pr-32 pb-5 pl-5 shadow-[0_1px_2px_rgb(24_24_27/0.04)] has-[input:focus-visible]:outline-2 has-[input:focus-visible]:-outline-offset-2 has-[input:focus-visible]:outline-(--fx-ink)"
+      className="relative grid gap-2 rounded-[20px] bg-(--fx-well) px-4 pt-4 pb-[18px] shadow-[0_1px_2px_rgb(24_24_27/0.04)] has-[input:focus-visible]:outline-2 has-[input:focus-visible]:-outline-offset-2 has-[input:focus-visible]:outline-(--fx-ink)"
       style={{ "--fx-chars": chars } as CSSProperties}
       {...PART}
     >
       <motion.label
         layoutId={`fx-label-${side}`}
         layout="position"
-        className={LABEL}
+        className={`${LABEL} pl-1`}
         htmlFor={field}
         {...TRAVEL}
+        transition={still ? STAY : SPRING}
       >
         {LABELS[side]}
+        <AnimatePresence initial={false} mode="popLayout">
+          {fixed && (
+            <motion.span
+              key="exactly"
+              className="inline-block"
+              initial={{ opacity: 0, filter: "blur(4px)" }}
+              animate={{ opacity: 1, filter: "blur(0px)" }}
+              exit={{ opacity: 0, filter: "blur(4px)", transition: { duration: 0.12 } }}
+            >
+              &nbsp;exactly
+            </motion.span>
+          )}
+        </AnimatePresence>
       </motion.label>
 
-      {sending ? (
-        <input
-          id={field}
-          className={AMOUNT}
-          data-own-size
-          inputMode="decimal"
-          autoComplete="off"
-          value={amount}
-          disabled={busy}
-          onChange={(event) => onAmountChange(cleanAmount(event.target.value, code))}
-        />
-      ) : (
-        <output id={field} className={AMOUNT} aria-live={quiet ? "off" : "polite"}>
-          {gets === null ? (
-            <span className="text-(--fx-quiet)">{failed ? "—" : "…"}</span>
-          ) : (
-            <Digits text={format(gets, code)} />
-          )}
-        </output>
-      )}
+      <div className="flex items-center gap-3">
+        <motion.button
+          key={code}
+          layoutId={`fx-pill-${code}`}
+          layout="position"
+          type="button"
+          data-trigger=""
+          className={`${TRIGGER} z-2`}
+          disabled={busy || !canPick}
+          aria-label={`${code}: ${currencyName(code)}. Change currency`}
+          aria-haspopup="dialog"
+          whileTap={{ scale: 0.97 }}
+          onClick={onPick}
+          {...TRAVEL}
+          transition={still ? STAY : SPRING}
+        >
+          <motion.span
+            className="inline-flex items-center gap-1.5"
+            initial={false}
+            animate={{ x: dodge ? [0, DODGE, 0] : 0 }}
+            transition={{ duration: 0.5, times: [0, 0.4, 1], ease: [0.32, 0.72, 0, 1] }}
+          >
+            <Flag code={code} large />
+            {code}
+            <HugeiconsIcon icon={ArrowDown01Icon} className={CHEVRON} strokeWidth={2} aria-hidden="true" />
+          </motion.span>
+        </motion.button>
 
-      <motion.button
-        layoutId={`fx-pill-${side}`}
-        type="button"
-        data-trigger=""
-        className={`${TRIGGER} absolute right-4 bottom-[21px] z-2`}
-        disabled={busy || !canPick}
-        aria-label={`${code}: ${nameOf(code)}. Change currency`}
-        aria-haspopup="dialog"
-        whileTap={{ scale: 1.06 }}
-        onClick={onPick}
-        {...TRAVEL}
-      >
-        <Flag code={code} />
-        {code}
-        <HugeiconsIcon icon={ArrowDown01Icon} className={CHEVRON} strokeWidth={2} aria-hidden="true" />
-      </motion.button>
+        <div className="@container relative min-w-0 flex-1">
+          <input
+            id={field}
+            data-editing={editing || undefined}
+            className={`${AMOUNT} text-transparent caret-(--fx-ink) data-editing:text-(--fx-ink)`}
+            data-own-size
+            inputMode="decimal"
+            autoComplete="off"
+            value={editing ? draft : value === null ? "" : formatAmount(value, code)}
+            disabled={busy || value === null}
+            onFocus={(event) => {
+              onEdit();
+              requestAnimationFrame(() => event.target.select());
+            }}
+            onBlur={onBlur}
+            onChange={(event) => onDraftChange(cleanAmount(event.target.value, code))}
+          />
+          {!editing && (
+            <span
+              data-waiting={waiting || undefined}
+              className={`${AMOUNT} pointer-events-none absolute inset-0 transition-opacity duration-200 ease-out data-waiting:opacity-40`}
+              aria-hidden="true"
+            >
+              {value === null ? <span className="text-(--fx-quiet)">{shown}</span> : <Odometer value={shown} delay={settle} />}
+            </span>
+          )}
+        </div>
+      </div>
     </motion.div>
   );
 }
 
-function RateLine({
+function Detail({ icon, label, children, aside }: { icon: typeof Clock01Icon; label: string; children: ReactNode; aside?: ReactNode }) {
+  return (
+    <div className="flex items-center gap-3">
+      <span className="grid size-10 flex-none place-items-center rounded-full shadow-[inset_0_0_0_1px_var(--fx-line)] [&_svg]:size-[18px]">
+        <HugeiconsIcon icon={icon} strokeWidth={1.7} aria-hidden="true" />
+      </span>
+      <div className="grid min-w-0 flex-1 gap-px">
+        <span className="text-[12.5px] text-(--fx-muted)">{label}</span>
+        <span className="flex items-baseline gap-1 text-[14.5px] font-semibold tabular-nums">{children}</span>
+      </div>
+      {aside && <span className="flex-none text-[14px] font-semibold tabular-nums">{aside}</span>}
+    </div>
+  );
+}
+
+function Details({
   from,
   to,
   rate,
+  fee,
   failed,
+  settle,
+  arrival,
+  waiting,
   onRetry,
 }: {
   from: string;
   to: string;
   rate: number | null;
+  fee: number | null;
+  arrival: ReactNode;
   failed: boolean;
+  settle: number;
+  waiting: boolean;
   onRetry: () => void;
 }) {
-  let content: ReactNode;
+  let rateText: ReactNode;
 
   if (failed) {
-    content = (
+    rateText = (
       <>
         Couldn't load today's rates.{" "}
         <button
           type="button"
-          className="cursor-pointer border-0 bg-transparent text-(--fx-ink) underline"
+          className="cursor-pointer border-0 bg-transparent p-0 font-semibold text-(--fx-ink) underline"
           onClick={onRetry}
         >
           Try again
@@ -380,22 +418,37 @@ function RateLine({
       </>
     );
   } else if (rate === null) {
-    content = "Loading today's rates…";
+    rateText = "Loading today's rates…";
   } else {
-    content = (
+    rateText = (
       <>
-        1 {from} = <Digits text={rate >= 10 ? rate.toFixed(2) : rate.toFixed(4)} /> {to}
+        1 {from} = <Odometer value={rate >= 10 ? rate.toFixed(2) : rate.toFixed(4)} delay={settle} /> {to}
       </>
     );
   }
 
   return (
-    <motion.p
-      className="mt-4 mb-0.5 flex items-baseline justify-center gap-1 text-[13.5px] font-medium text-(--fx-muted) tabular-nums"
-      {...PART}
-    >
-      {content}
-    </motion.p>
+    <motion.div className="mt-2 grid gap-3.5 rounded-[20px] bg-(--fx-well) p-4 shadow-[0_1px_2px_rgb(24_24_27/0.04)]" {...PART}>
+      <Detail icon={Exchange01Icon} label="Today's rate">
+        {rateText}
+      </Detail>
+      <Detail
+        icon={ReceiptTextIcon}
+        label="Total fees"
+        aside={
+          fee !== null && (
+            <span data-waiting={waiting || undefined} className="transition-opacity duration-200 ease-out data-waiting:opacity-40">
+              <Odometer value={formatAmount(fee, from)} delay={settle} /> {from}
+            </span>
+          )
+        }
+      >
+        Included in {from} amount
+      </Detail>
+      <Detail icon={Clock01Icon} label="Arrives">
+        {arrival}
+      </Detail>
+    </motion.div>
   );
 }
 
@@ -406,7 +459,7 @@ function SendButton({
   disabled,
   onSend,
 }: {
-  status: Status;
+  status: SendStatus;
   amount: number;
   code: string;
   disabled: boolean;
@@ -415,7 +468,7 @@ function SendButton({
   const label =
     status === "sending"
       ? "Sending"
-      : `${status === "sent" ? "Sent" : "Send"} ${format(amount, code)} ${code}`;
+      : `${status === "sent" ? "Sent" : "Send"} ${formatAmount(amount, code)} ${code}`;
 
   return (
     <motion.button
@@ -469,116 +522,120 @@ function Credit({ updated }: { updated: Date }) {
   );
 }
 
-export function CurrencyConverterDemo({ playing }: { playing?: boolean }) {
-  const { rates, failed, retry } = useRates();
-  const [from, setFrom] = useState("GBP");
-  const [to, setTo] = useState("USD");
-  const [amount, setAmount] = useState("1000");
-  const [picking, setPicking] = useState<Side | null>(null);
-  const [query, setQuery] = useState("");
-  const [status, setStatus] = useState<Status>("idle");
-  const [turns, setTurns] = useState(0);
-  const id = useId();
+/* Card */
 
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const returnFocus = useRef<Side | null>(null);
+const otherSide = (side: Side): Side => (side === "send" ? "get" : "send");
+
+export function CurrencyConverter({ arrival, ...options }: CurrencyConverterProps) {
+  const converter = useCurrencyConverter(options);
+  return <CurrencyConverterView converter={converter} arrival={arrival} />;
+}
+
+export function CurrencyConverterView({
+  converter,
+  arrival = "Today, in about 2 minutes",
+  autoplaying = false,
+}: {
+  converter: CurrencyConverterState;
+  arrival?: ReactNode;
+  autoplaying?: boolean;
+}) {
+  const { from, to, fixed, draft, pending, transfer, status, picking } = converter;
+  const id = useId();
   const card = useRef<HTMLElement>(null);
+  const returnFocus = useRef<Side | null>(null);
   const [content, contentSize] = useMeasuredSize<HTMLDivElement>();
   const height = contentSize?.height ?? null;
+  const [editing, setEditing] = useState<Side | null>(null);
 
-  const busy = status !== "idle";
-  const codes = rates
-    ? Object.keys(rates.perUsd)
-        .filter((code) => !code.startsWith("X"))
-        .sort()
-    : [from, to];
-  const rate = rates ? rates.perUsd[to]! / rates.perUsd[from]! : null;
-  const sent = Number(amount) || 0;
-  const gets = rate === null ? null : sent * rate;
+  // Motion state is worked out from what changed, so a script driving the hook gets the same choreography.
+  const [shown, setShown] = useState({ from, to, picking });
+  const [turns, setTurns] = useState(0);
+  const [crossing, setCrossing] = useState(false);
+  const [away, setAway] = useState<Side | null>(null);
+  if (shown.from !== from || shown.to !== to || shown.picking !== picking) {
+    if (shown.from === to && shown.to === from && from !== to) {
+      setTurns((count) => count + 1);
+      setCrossing(true);
+    }
+    if (picking) setAway(otherSide(picking));
+    setShown({ from, to, picking });
+  }
 
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  useEffect(() => {
+    if (!crossing) return;
+    const timer = setTimeout(() => setCrossing(false), DODGE_FOR);
+    return () => clearTimeout(timer);
+  }, [crossing]);
+
+  useEffect(() => {
+    if (picking || !away) return;
+    const timer = setTimeout(() => setAway(null), RETURN_FOR);
+    return () => clearTimeout(timer);
+  }, [picking, away]);
 
   useEffect(() => {
     if (picking || !returnFocus.current) return;
-
     card.current
       ?.querySelector<HTMLElement>(`[data-well][data-side="${returnFocus.current}"] [data-trigger]`)
       ?.focus({ preventScroll: true });
     returnFocus.current = null;
   }, [picking]);
 
-  const open = (side: Side) => {
-    setQuery("");
-    setPicking(side);
+  const closeList = () => {
+    if (!autoplaying) returnFocus.current = picking;
+    converter.close();
   };
 
-  const close = () => {
-    if (!live) returnFocus.current = picking;
-    setPicking(null);
+  const pickFromList = (code: string) => {
+    if (!autoplaying) returnFocus.current = picking;
+    converter.pick(code);
   };
 
-  const swap = () => {
-    setFrom(to);
-    setTo(from);
-    setTurns((count) => count + 1);
-  };
-
-  const pick = (code: string) => {
-    if (code === (picking === "send" ? to : from)) swap();
-    else if (picking === "send") setFrom(code);
-    else setTo(code);
-    close();
-  };
-
-  const send = () => {
-    setStatus("sending");
-    timers.current = [
-      setTimeout(() => setStatus("sent"), SENDING_FOR),
-      setTimeout(() => setStatus("idle"), SENDING_FOR + SENT_FOR),
-    ];
-  };
-
-  const reset = () => {
-    setFrom("GBP");
-    setTo("USD");
-    setAmount("1000");
-  };
-
-  const live = useScript(card, playing, [
-    ...["2", "25", "250", "2500"].map((typed) => [110, () => setAmount(typed)] as const),
-    [1300, () => open("get")],
-    ...["e", "eu", "eur"].map((typed) => [120, () => setQuery(typed)] as const),
-    [900, () => {}],
-    [1500, () => pick("EUR")],
-    [1600, swap],
-    [SENDING_FOR + SENT_FOR + 600, send],
-    [1400, reset],
-  ]);
-
+  const busy = status !== "idle";
+  const settle = crossing ? SWAP_SETTLE : 0;
+  const valueOf = (side: Side) => (transfer ? (side === "send" ? transfer.sends : transfer.gets) : null);
+  const chars = Math.max(
+    transfer ? formatAmount(transfer.sends, from).length : 1,
+    transfer ? formatAmount(transfer.gets, to).length : 1,
+    editing ? draft.length : 1,
+  );
   const notice =
     status === "sending"
       ? "Sending"
-      : status === "sent"
-        ? `Sent ${format(sent, from)} ${from}`
-        : failed
+      : status === "sent" && transfer
+        ? `Sent ${formatAmount(transfer.sends, from)} ${from}`
+        : converter.ratesFailed
           ? "Couldn't load today's rates"
           : "";
 
-  const chars = Math.max(amount.length, gets === null ? 1 : format(gets, to).length, 1);
   const well = (side: Side) => (
     <Well
       id={id}
-      chars={chars}
-      quiet={live}
       side={side}
       code={side === "send" ? from : to}
-      amount={amount}
-      gets={gets}
-      failed={failed}
+      value={valueOf(side)}
+      draft={draft}
+      fixed={fixed === side}
+      editing={editing === side}
+      failed={converter.ratesFailed}
       busy={busy}
-      canPick={Boolean(rates)}
-      onAmountChange={setAmount}
-      onPick={() => open(side)}
+      canPick={Boolean(transfer)}
+      chars={chars}
+      dodge={crossing && side === "get"}
+      still={away === side}
+      settle={settle}
+      waiting={pending && fixed !== side}
+      onEdit={() => {
+        setEditing(side);
+        converter.edit(side);
+      }}
+      onDraftChange={(typed) => converter.type(side, typed)}
+      onBlur={() => {
+        setEditing(null);
+        converter.commit();
+      }}
+      onPick={() => converter.open(side)}
     />
   );
 
@@ -587,7 +644,7 @@ export function CurrencyConverterDemo({ playing }: { playing?: boolean }) {
       <LayoutGroup>
         <motion.section
           ref={card}
-          className={`fx not-prose relative box-border block w-[min(100%,420px)] overflow-clip rounded-[28px] bg-(--fx-surface) p-3 font-sans text-(--fx-ink) transition-[background-color] duration-300 data-picking:bg-(--fx-well) ${PALETTE}`}
+          className={`fx not-prose relative box-border block w-[min(100%,420px)] overflow-clip rounded-[28px] bg-(--fx-surface) p-3 shadow-[0_1px_2px_rgb(0_0_0/0.05),0_12px_28px_-20px_rgb(0_0_0/0.16)] dark:shadow-[0_1px_2px_rgb(0_0_0/0.28),0_12px_28px_-20px_rgb(0_0_0/0.48)] font-sans text-(--fx-ink) transition-[background-color] duration-300 data-picking:bg-(--fx-well) ${PALETTE}`}
           aria-label="Currency converter"
           data-picking={picking ?? undefined}
           initial={false}
@@ -596,16 +653,17 @@ export function CurrencyConverterDemo({ playing }: { playing?: boolean }) {
           <div ref={content} className="relative">
             <AnimatePresence mode="popLayout" initial={false}>
               {picking ? (
-                <motion.div key="list" className="grid">
+                <motion.div key="list" className="grid" variants={LIST} initial={false} animate="shown" exit="leave">
                   <CurrencyList
                     side={picking}
                     code={picking === "send" ? from : to}
-                    codes={codes}
-                    query={query}
-                    onQueryChange={setQuery}
-                    focus={!live}
-                    onPick={pick}
-                    onClose={close}
+                    other={picking === "send" ? to : from}
+                    codes={converter.currencies}
+                    query={converter.query}
+                    onQueryChange={converter.search}
+                    focus={!autoplaying}
+                    onPick={pickFromList}
+                    onClose={closeList}
                   />
                 </motion.div>
               ) : (
@@ -617,35 +675,75 @@ export function CurrencyConverterDemo({ playing }: { playing?: boolean }) {
                     <motion.button
                       type="button"
                       className={`absolute top-1/2 left-1/2 z-3 -mt-[22px] -ml-[22px] grid size-11 cursor-pointer place-items-center rounded-full border-0 bg-(--fx-surface) text-(--fx-ink) shadow-[0_0_0_4px_var(--fx-surface),0_0_0_5px_var(--fx-line)] [&_svg]:size-4 ${FOCUS}`}
-                      disabled={busy || !rates}
+                      disabled={busy || !transfer}
                       aria-label={`Swap: send ${to}, receive ${from}`}
                       {...PART}
                       animate={{ ...PART.animate, rotate: turns * 180 }}
                       whileTap={{ scale: 1.08 }}
-                      onClick={swap}
+                      onClick={converter.swap}
                     >
                       <HugeiconsIcon icon={ArrowUpDownIcon} aria-hidden="true" />
                     </motion.button>
                   </div>
 
-                  <RateLine from={from} to={to} rate={rate} failed={failed} onRetry={retry} />
+                  <Details
+                    from={from}
+                    to={to}
+                    rate={transfer?.rate ?? null}
+                    fee={transfer?.fee ?? null}
+                    arrival={arrival}
+                    failed={converter.ratesFailed}
+                    settle={settle}
+                    waiting={pending}
+                    onRetry={converter.retryRates}
+                  />
                   <SendButton
                     status={status}
-                    amount={sent}
+                    amount={transfer?.sends ?? 0}
                     code={from}
-                    disabled={!sent || !rates}
-                    onSend={send}
+                    disabled={!transfer?.sends}
+                    onSend={converter.send}
                   />
-                  {rates && <Credit updated={rates.updated} />}
+                  {converter.ratesUpdated && <Credit updated={converter.ratesUpdated} />}
                 </motion.div>
               )}
             </AnimatePresence>
           </div>
           <p className="sr-only" role="status">
-            {live ? "" : notice}
+            {autoplaying ? "" : notice}
           </p>
         </motion.section>
       </LayoutGroup>
     </MotionConfig>
+  );
+}
+
+/* Docs demo */
+
+// Long enough for the pretend send to finish and the button to return to Send.
+const SEND_AND_SETTLE = 4100;
+
+export function CurrencyConverterDemo({ playing }: { playing?: boolean }) {
+  const converter = useCurrencyConverter();
+  const root = useRef<HTMLDivElement>(null);
+  const { type, open, search, pick, swap, send, reset } = converter;
+
+  const autoplaying = useScript(root, playing, [
+    ...["2", "25", "250", "2500"].map((typed) => [110, () => type("send", typed)] as const),
+    [1300, () => {}],
+    ...["5", "50", "500"].map((typed) => [130, () => type("get", typed)] as const),
+    [1600, () => open("get")],
+    ...["e", "eu", "eur"].map((typed) => [120, () => search(typed)] as const),
+    [900, () => {}],
+    [1500, () => pick("EUR")],
+    [1600, swap],
+    [SEND_AND_SETTLE, send],
+    [1400, reset],
+  ]);
+
+  return (
+    <div ref={root} className="contents">
+      <CurrencyConverterView converter={converter} autoplaying={autoplaying} />
+    </div>
   );
 }

@@ -128,6 +128,14 @@ const RateAndReviewDemo = dynamic(
   () => import("../demos/rate-and-review").then((m) => m.RateAndReviewDemo),
   { ssr: false },
 );
+const ApprovalChainDemo = dynamic(
+  () => import("../demos/approval-chain").then((m) => m.ApprovalChainDemo),
+  { ssr: false },
+);
+const AddToBagDemo = dynamic(
+  () => import("../demos/add-to-bag").then((m) => m.AddToBagDemo),
+  { ssr: false },
+);
 const GiftNoteDemo = dynamic(
   () => import("../demos/gift-note").then((m) => m.GiftNoteDemo),
   { ssr: false },
@@ -395,7 +403,7 @@ const LOGO = [0, 1, 2, 3, 4, 5, 6].map((brand) => ({ brand, form: "logo" as cons
 
 type Card = ReactElement<Parameters<typeof PartCard>[0]>;
 
-type FilterOption = { value: string; label: string };
+export type FilterOption = { value: string; label: string; count?: number };
 
 const ALL = "all";
 
@@ -422,13 +430,16 @@ function Picked({ order }: { order: number }) {
   );
 }
 
-function CategoryChips({
+export function CategoryChips({
   selected,
   options,
+  total,
   onSelectedChange,
 }: {
   selected: Set<string>;
   options: FilterOption[];
+  /** Shown beside All when the options carry counts. */
+  total?: number;
   onSelectedChange: (next: Set<string>) => void;
 }) {
   const value = selected.size === 0 ? [ALL] : [...selected];
@@ -446,13 +457,17 @@ function CategoryChips({
     >
       <Toggle value={ALL} className="hp-chip">
         <Picked order={value.indexOf(ALL)} />
-        <span className="hp-chip-label">All</span>
+        <span className="hp-chip-label">
+          All
+          {total !== undefined && <span className="hp-chip-count">{total}</span>}
+        </span>
       </Toggle>
       {options.map((option) => (
         <Toggle key={option.value} value={option.value} className="hp-chip">
           <Picked order={value.indexOf(option.value)} />
           <span className="hp-chip-label">
             {option.label}
+            {option.count !== undefined && <span className="hp-chip-count">{option.count}</span>}
             {selected.has(option.value) && (
               <HugeiconsIcon icon={Cancel01Icon} size={14} strokeWidth={2.2} aria-hidden="true" />
             )}
@@ -811,6 +826,17 @@ function allCards() {
       <PartCard
         kicker="Base UI · Motion"
         category="forms"
+        title="Add to bag"
+        isNew
+        docs="/docs/components/add-to-bag"
+        states={["Add"]}
+        minHeight={760}
+      >
+        {(_, playing) => <AddToBagDemo playing={playing} />}
+      </PartCard>
+      <PartCard
+        kicker="Base UI · Motion"
+        category="forms"
         title="Expanding search"
         isNew
         wide
@@ -819,6 +845,17 @@ function allCards() {
         minHeight={540}
       >
         {(_, playing) => <ExpandingSearchDemo playing={playing} />}
+      </PartCard>
+      <PartCard
+        kicker="Connectors · Text"
+        category="status"
+        title="Funds request"
+        isNew
+        docs="/docs/components/approval-chain"
+        states={["Approve"]}
+        minHeight={760}
+      >
+        {(_, playing) => <ApprovalChainDemo playing={playing} />}
       </PartCard>
       <PartCard
         kicker="Layout · Text"

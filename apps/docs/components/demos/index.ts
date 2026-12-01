@@ -44,6 +44,8 @@ export { PaymentStatusDemo } from "./payment-status";
 export { ParticleShapesDemo } from "./particle-shapes";
 export { SendMoneyDemo } from "./send-money";
 export { CurrencyConverterDemo } from "./currency-converter";
+export { AddToBagDemo, AddToBag } from "./add-to-bag";
+export { ApprovalChainDemo, ApprovalChain } from "./approval-chain";
 export { DateRangePickerDemo } from "./date-range-picker";
 export { DeleteAccountDemo } from "./delete-account";
 export { DonationGoalDemo } from "./donation-goal";
